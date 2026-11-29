@@ -1,9 +1,9 @@
-# ShopFlow — API Purple-Team Lab 🛡️⚔️
+# ShopFlow - API Purple-Team Lab 🛡️⚔️
 
 An end-to-end **API security project**: I built a deliberately vulnerable REST
 API, **attacked** it with a full exploit chain covering the OWASP API Security
 Top 10, **detected** every attack with Sigma/Splunk rules mapped to MITRE
-ATT&CK, then **remediated** all findings and proved the fixes hold — with a
+ATT&CK, then **remediated** all findings and proved the fixes hold - with a
 CI/CD pipeline that keeps them that way.
 
 > This is a **purple-team** project: it shows the offensive *and* the defensive
@@ -18,10 +18,10 @@ CI/CD pipeline that keeps them that way.
 
 | Skill | Where |
 |-------|-------|
-| API exploitation (OWASP API Top 10) | `attacks/run_attacks.py` — 7 working exploits |
-| Writing a professional pentest report | `report/` — CVSS, repro steps, PDF |
-| Detection engineering (Sigma + Splunk) | `detections/` — 6 rules, MITRE ATT&CK |
-| Secure coding / remediation | `fixed-api/` — every finding fixed |
+| API exploitation (OWASP API Top 10) | `attacks/run_attacks.py` - 7 working exploits |
+| Writing a professional pentest report | `report/` - CVSS, repro steps, PDF |
+| Detection engineering (Sigma + Splunk) | `detections/` - 6 rules, MITRE ATT&CK |
+| Secure coding / remediation | `fixed-api/` - every finding fixed |
 | DevSecOps (SAST + DAST + regression) | `.github/workflows/security.yml` |
 
 **Result:** `7/7` exploits succeed on the vulnerable build · `7/7` are blocked
@@ -48,7 +48,7 @@ on the hardened build · `7` alerts fire across the attack chain.
 
 ## 🚀 Quick start
 
-No dependencies — Python 3 standard library only.
+No dependencies - Python 3 standard library only.
 
 ```bash
 # 1) Start the vulnerable API
@@ -60,7 +60,7 @@ python3 attacks/run_attacks.py           # 7/7 EXPLOITED
 # 3) See the blue-team view: fire the detections on the captured log
 python3 detections/detect.py vulnerable-api/shopflow_access.log
 
-# 4) Start the hardened API and replay the attacks — now all blocked
+# 4) Start the hardened API and replay the attacks - now all blocked
 cd fixed-api && python3 app.py           # http://127.0.0.1:8001
 TARGET=http://127.0.0.1:8001 python3 attacks/run_attacks.py   # 7/7 BLOCKED
 ```
@@ -111,5 +111,5 @@ test systems you own or are explicitly authorised to test.
 
 ---
 
-*Built by **Ahmed Al abdullah** — Cybersecurity Operations · Threat Hunting ·
+*Built by **Ahmed Al abdullah** - Cybersecurity Operations · Threat Hunting ·
 Detection Engineering.*
