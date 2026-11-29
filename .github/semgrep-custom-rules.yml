@@ -1,0 +1,52 @@
+rules:
+  - id: shopflow-sql-string-concatenation
+    languages: [python]
+    severity: ERROR
+    message: >
+      SQL query built with string concatenation of user input. Use a
+      parameterized query (cursor.execute(sql, (params,))) instead.
+    metadata:
+      owasp: API8:2023 Injection
+      cwe: CWE-89
+    patterns:
+      - pattern-either:
+          - pattern: $SQL = "..." + $X
+          - pattern: con.execute("..." + $X)
+
+  - id: shopflow-jwt-alg-none-accepted
+    languages: [python]
+    severity: ERROR
+    message: >
+      JWT verification path accepts alg "none", which skips signature
+      verification and allows token forgery. Pin the algorithm to HS256/RS256.
+    metadata:
+      owasp: API2:2023 Broken Authentication
+      cwe: CWE-347
+    pattern-regex: alg\s*==\s*["']none["']
+
+  - id: shopflow-hardcoded-jwt-secret
+    languages: [python]
+    severity: ERROR
+    message: >
+      Hard-coded signing secret. Load it from a secret manager / environment
+      variable and use a high-entropy value.
+    metadata:
+      owasp: API2:2023 Broken Authentication
+      cwe: CWE-798
+    patterns:
+      - pattern-regex: JWT_SECRET\s*=\s*["'](secret|password|changeme|[a-z]{1,8})["']
+
+  - id: shopflow-ssrf-unvalidated-urlopen
+    languages: [python]
+    severity: WARNING
+    message: >
+      urlopen() called on a client-controlled URL without an allow-list or
+      scheme/host validation -> SSRF. Validate the scheme and host first.
+    metadata:
+      owasp: API7:2023 SSRF
+      cwe: CWE-918
+    patterns:
+      - pattern: urllib.request.urlopen($URL, ...)
+      - pattern-not-inside: |
+          if is_ssrf_safe(...):
+            ...
