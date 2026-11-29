@@ -1,0 +1,84 @@
+name: security-ci
+
+# Purple-Team lab CI: static analysis (SAST) + dynamic scan (DAST) + a
+# regression test proving every exploit still fails against the hardened API.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write   # lets Semgrep upload SARIF to the Security tab
+
+jobs:
+  # ----------------------------------------------------------------------
+  # 1) Static Application Security Testing with Semgrep
+  # ----------------------------------------------------------------------
+  sast:
+    name: Semgrep SAST
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Semgrep (OWASP + security-audit rules)
+        run: |
+          semgrep scan \
+            --config p/owasp-top-ten \
+            --config p/python \
+            --config p/secrets \
+            --sarif --output semgrep.sarif \
+            --error vulnerable-api/ fixed-api/ || true
+      - name: Upload SARIF to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: semgrep.sarif
+
+  # ----------------------------------------------------------------------
+  # 2) Regression test: the attack suite must fully FAIL against fixed-api
+  # ----------------------------------------------------------------------
+  regression:
+    name: Exploit regression (hardened API)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Start hardened API
+        run: |
+          cd fixed-api && python3 app.py &
+          sleep 3
+      - name: Replay attacks and assert all are BLOCKED
+        run: |
+          TARGET=http://127.0.0.1:8001 python3 attacks/run_attacks.py | tee out.txt
+          if grep -q "EXPLOITED" out.txt; then
+            echo "::error::An exploit succeeded against the hardened API"; exit 1
+          fi
+          echo "All exploits blocked."
+
+  # ----------------------------------------------------------------------
+  # 3) Dynamic scan with OWASP ZAP against the running vulnerable API
+  #    (baseline scan -- informational, does not fail the build)
+  # ----------------------------------------------------------------------
+  dast:
+    name: OWASP ZAP baseline
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Start vulnerable API
+        run: |
+          cd vulnerable-api && python3 app.py &
+          sleep 3
+      - name: ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.12.0
+        with:
+          target: 'http://127.0.0.1:8000'
+          fail_action: false
