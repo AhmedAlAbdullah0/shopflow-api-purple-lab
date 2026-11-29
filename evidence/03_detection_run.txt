@@ -1,0 +1,42 @@
+========================================================================
+  DETECTION RUN over 17 events from evidence/02_access_log.jsonl
+========================================================================
+
+[MEDIUM  ] DET-06 Object-ID enumeration (possible BOLA)
+           MITRE   : T1087 Account Discovery
+           src_ip  : 127.0.0.1   user: {'sub': 2, 'username': 'bob', 'role': 'user', 'iat': 1795950631}
+           evidence: 6 distinct objects read
+
+[HIGH    ] DET-01 SQL Injection in query string
+           MITRE   : T1190 Exploit Public-Facing Application
+           src_ip  : 127.0.0.1   user: None
+           evidence: search=x%' UNION SELECT id, username, password, 0 FROM users --
+
+[CRITICAL] DET-02 Forged JWT (alg:none accepted)
+           MITRE   : T1548 Abuse Elevation Control Mechanism
+           src_ip  : 127.0.0.1   user: {'sub': 999, 'username': 'attacker', 'role': 'admin'}
+           evidence: GET /api/admin/users status=200
+
+[HIGH    ] DET-03 Privileged admin access via forged/elevated token
+           MITRE   : T1078 Valid Accounts / T1548
+           src_ip  : 127.0.0.1   user: {'sub': 999, 'username': 'attacker', 'role': 'admin'}
+           evidence: token role=admin
+
+[HIGH    ] DET-03 Privileged admin access via forged/elevated token
+           MITRE   : T1078 Valid Accounts / T1548
+           src_ip  : 127.0.0.1   user: {'sub': 2, 'username': 'bob', 'role': 'admin'}
+           evidence: token role=admin
+
+[HIGH    ] DET-04 Mass assignment of privileged fields
+           MITRE   : T1548 Abuse Elevation Control Mechanism
+           src_ip  : 127.0.0.1   user: {'sub': 3, 'username': 'carol', 'role': 'user', 'iat': 1795950631}
+           evidence: fields_written=['email', 'role', 'balance']
+
+[CRITICAL] DET-05 SSRF to internal/file resource
+           MITRE   : T1552.005 Cloud Instance Metadata API
+           src_ip  : 127.0.0.1   user: None
+           evidence: url=file:///home/claude/purple-api-lab/vulnerable-api/internal_secret.txt
+
+========================================================================
+  7 alerts fired  |  critical:2  high:4  medium:1
+========================================================================

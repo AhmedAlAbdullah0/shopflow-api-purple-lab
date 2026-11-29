@@ -1,0 +1,34 @@
+title: ShopFlow API - BOLA / Object ID Enumeration
+id: 7f3c1a90-0006-4a2b-9e11-aa06bola00006
+status: experimental
+description: >
+    Detects a single source rapidly reading many distinct object IDs on the
+    /api/users/ or /api/orders/ endpoints. A user walking sequential object IDs
+    is the signature of Broken Object Level Authorization (IDOR) being abused to
+    harvest records belonging to other users. Threshold-based; see Splunk SPL.
+author: Ahmed Al abdullah
+date: 2026/11/29
+references:
+    - https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/
+logsource:
+    product: shopflow
+    service: api
+detection:
+    selection:
+        event:
+            - 'user_read'
+            - 'order_read'
+    timeframe: 5m
+    condition: selection | count(path) by src_ip > 5
+# Note: counts the sweep across distinct object IDs regardless of 200/404,
+# since probing non-existent IDs (404s) is itself part of the enumeration.
+fields:
+    - src_ip
+    - user
+    - path
+falsepositives:
+    - Batch/reporting jobs that legitimately page through records.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1087          # Account Discovery

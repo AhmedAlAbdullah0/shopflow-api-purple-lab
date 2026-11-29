@@ -1,0 +1,75 @@
+===============================================================================
+ ShopFlow API - Splunk Detection Searches
+ Author: Ahmed Al abdullah
+ Sourcetype assumption: `shopflow:api` (JSON, auto-extracted fields)
+ Ingest: [monitor:///path/to/shopflow_access.log]  sourcetype = shopflow:api
+===============================================================================
+
+------------------------------------------------------------------------------
+ DET-01  SQL Injection in query string                 (OWASP API8 / T1190)
+------------------------------------------------------------------------------
+index=shopflow sourcetype=shopflow:api
+| eval q=urldecode(query)
+| where match(q, "(?i)(union\s+select|or\s+1=1|'\s*or\s*'|--|/\*|%27)")
+| stats count min(_time) as first max(_time) as last values(q) as payloads by src_ip user path
+| `security_alert("SQLi attempt against ShopFlow API", "high")`
+
+------------------------------------------------------------------------------
+ DET-02  Forged JWT using alg:none                      (OWASP API2 / T1548)
+------------------------------------------------------------------------------
+index=shopflow sourcetype=shopflow:api jwt_alg="none"
+| stats count values(path) as paths values(status) as statuses by src_ip user
+| `security_alert("Unsigned JWT (alg:none) accepted", "critical")`
+
+------------------------------------------------------------------------------
+ DET-03  Privileged action without a prior login  (OWASP API5 / T1078, T1548)
+         Correlation: admin access whose subject never produced login_success
+------------------------------------------------------------------------------
+index=shopflow sourcetype=shopflow:api (event=login_success OR event=admin_list OR event=user_update)
+| transaction src_ip maxspan=15m
+| search event=admin_list OR (event=user_update fields_written="*role*")
+| where NOT match(mvjoin(event," "), "login_success")
+| stats count values(event) as events values(path) as paths by src_ip user
+| `security_alert("Privileged action with no authenticating login", "high")`
+
+/* Simpler stateless variant: any admin/role-write where the token role=admin */
+index=shopflow sourcetype=shopflow:api event=admin_list status=200
+| spath input=user
+| where role="admin"
+| stats count by src_ip user path
+
+------------------------------------------------------------------------------
+ DET-04  Mass assignment of privileged fields           (OWASP API3 / T1548)
+------------------------------------------------------------------------------
+index=shopflow sourcetype=shopflow:api event=user_update
+| where match(mvjoin(fields_written,","), "(?i)role|balance")
+| stats count values(fields_written) as fields by src_ip user path
+| `security_alert("Mass assignment of role/balance", "high")`
+
+------------------------------------------------------------------------------
+ DET-05  SSRF to internal / metadata / file target      (OWASP API7 / T1552.005)
+------------------------------------------------------------------------------
+index=shopflow sourcetype=shopflow:api event=ssrf_fetch
+| eval u=urldecode(query)
+| where match(u, "(?i)(file:|169\.254\.169\.254|localhost|127\.0\.0\.1|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)")
+| stats count values(u) as targets by src_ip user
+| `security_alert("SSRF to internal resource", "critical")`
+
+------------------------------------------------------------------------------
+ DET-06  BOLA / object-ID enumeration                   (OWASP API1 / T1087)
+         Threshold: one source reading >5 distinct object IDs in 5 minutes
+------------------------------------------------------------------------------
+index=shopflow sourcetype=shopflow:api (event=user_read OR event=order_read)
+| bucket _time span=5m
+| stats dc(path) as distinct_objects values(path) as objects by _time src_ip user
+| where distinct_objects > 5
+| `security_alert("Object-ID enumeration (possible BOLA)", "medium")`
+
+===============================================================================
+ Notes
+ - `security_alert(...)` is a placeholder macro -> route to Notable/Incident.
+ - For DET-03 and DET-06, convert to scheduled correlation searches and feed
+   results into Enterprise Security as Notable Events.
+ - Map each saved search to its MITRE technique via the "annotations" field so
+   they light up on the ATT&CK navigator.
+===============================================================================

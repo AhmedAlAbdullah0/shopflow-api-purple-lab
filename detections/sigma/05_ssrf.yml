@@ -1,0 +1,41 @@
+title: ShopFlow API - SSRF to Internal / Metadata / File Resource
+id: 7f3c1a90-0005-4a2b-9e11-aa05ssrf00005
+status: experimental
+description: >
+    Detects a server-side fetch (GET /api/fetch) whose target URL points at an
+    internal address, the cloud metadata IP, localhost, or a local file scheme.
+    These destinations should never be reachable through a user-supplied URL and
+    indicate Server-Side Request Forgery.
+author: Ahmed Al abdullah
+date: 2026/11/29
+references:
+    - https://owasp.org/API-Security/editions/2023/en/0xa7-server-side-request-forgery/
+logsource:
+    product: shopflow
+    service: api
+detection:
+    selection_fetch:
+        event: 'ssrf_fetch'
+    selection_target:
+        query|contains:
+            - 'file%3A'          # file://  (URL-encoded)
+            - 'file://'
+            - '169.254.169.254'  # cloud metadata endpoint
+            - 'localhost'
+            - '127.0.0.1'
+            - '10.'
+            - '192.168.'
+            - '172.16.'
+    condition: selection_fetch and selection_target
+fields:
+    - src_ip
+    - user
+    - query
+falsepositives:
+    - A documented, allow-listed internal integration (should be enforced
+      server-side, not left to detection).
+level: critical
+tags:
+    - attack.initial-access
+    - attack.t1190
+    - attack.t1552.005      # Cloud Instance Metadata API

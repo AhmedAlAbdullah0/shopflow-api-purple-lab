@@ -1,0 +1,30 @@
+title: ShopFlow API - Forged JWT Using alg:none
+id: 7f3c1a90-0002-4a2b-9e11-aa02jwt00002
+status: experimental
+description: >
+    Detects acceptance of a JSON Web Token whose header algorithm is "none",
+    which means the signature was not verified. This indicates a forged,
+    unsigned token being used to authenticate, a direct authentication bypass.
+author: Ahmed Al abdullah
+date: 2026/11/29
+references:
+    - https://owasp.org/API-Security/editions/2023/en/0xa2-broken-authentication/
+logsource:
+    product: shopflow
+    service: api
+detection:
+    selection:
+        jwt_alg: 'none'
+    condition: selection
+fields:
+    - src_ip
+    - user
+    - path
+    - status
+falsepositives:
+    - None. A production API must never accept alg:none.
+level: critical
+tags:
+    - attack.credential-access
+    - attack.t1548          # Abuse Elevation Control Mechanism
+    - attack.defense-evasion

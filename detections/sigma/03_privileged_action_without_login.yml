@@ -1,0 +1,36 @@
+title: ShopFlow API - Privileged Action Without Prior Authentication
+id: 7f3c1a90-0003-4a2b-9e11-aa03priv00003
+status: experimental
+description: >
+    Detects access to an admin-only function (or a role-elevated object write)
+    by a session that has no corresponding successful login event in the
+    preceding window. Catches forged / replayed tokens minted with a weak
+    signing key (BFLA) even when the signature itself is valid HS256.
+    Implemented as a correlation rule; see the Splunk SPL for the stateful join.
+author: Ahmed Al abdullah
+date: 2026/11/29
+references:
+    - https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/
+logsource:
+    product: shopflow
+    service: api
+detection:
+    admin_access:
+        event:
+            - 'admin_list'
+        status: 200
+    role_is_admin_claim:
+        user|contains: "'role': 'admin'"
+    condition: admin_access and role_is_admin_claim
+fields:
+    - src_ip
+    - user
+    - path
+falsepositives:
+    - A genuine administrator session. Correlate with a prior login_success
+      for the same subject and source to suppress.
+level: high
+tags:
+    - attack.privilege-escalation
+    - attack.t1078          # Valid Accounts
+    - attack.t1548

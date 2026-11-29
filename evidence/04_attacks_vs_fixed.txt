@@ -1,0 +1,66 @@
+Target: http://127.0.0.1:8001
+
+========================================================================
+  ATTACK 1  |  API1:2023 BOLA / IDOR  |  Reading another user's account object
+========================================================================
+[*] Logged in as 'bob' (low-privileged user id 2).
+[*] Enumerating sequential object IDs /api/users/1..8 with bob's token...
+    GET /api/users/1 -> 403
+    GET /api/users/2 -> 200
+    GET /api/users/3 -> 403
+    GET /api/users/4 -> 403
+    GET /api/users/5 -> 403
+    GET /api/users/6 -> 403
+    GET /api/users/7 -> 403
+    GET /api/users/8 -> 403
+[*] bob received 0 full records belonging to other users.
+[-] BLOCKED:   BOLA: harvested 0 other users' records -- the API rejected the attack.
+
+========================================================================
+  ATTACK 2  |  API3:2023 Excessive Data Exposure  |  Sensitive fields leaked in response
+========================================================================
+[*] GET /api/users/1 -> HTTP 403
+[-] BLOCKED:   sensitive fields leaked: [] -- the API rejected the attack.
+
+========================================================================
+  ATTACK 3  |  API8:2023 Injection (SQLi)  |  UNION-based data exfiltration via ?search=
+========================================================================
+[*] Injected payload: x%' UNION SELECT id, username, password, 0 FROM users --
+[*] Server-side SQL: (parameterized - not exposed)
+[*] HTTP 200, rows returned: 0
+[-] BLOCKED:   credentials exfiltrated via the search field -- the API rejected the attack.
+
+========================================================================
+  ATTACK 4  |  API2:2023 Broken Authentication  |  Forged JWT via alg:none -> privilege escalation
+========================================================================
+[*] Forged unsigned token claiming role=admin:
+      eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOjk5OSwidXNlcm5hbWUiOiJhdHRhY2tlciIsInJvbGUiOiJhZG1pbiJ9.
+[*] GET /api/admin/users with forged token -> HTTP 403
+[-] BLOCKED:   admin endpoint reached with an unsigned (alg:none) token -- the API rejected the attack.
+
+========================================================================
+  ATTACK 5  |  API5:2023 Broken Function Level Auth  |  Low-priv user reaching admin function
+========================================================================
+[*] Signed a valid HS256 token with the guessed secret 'secret', role escalated to admin.
+[*] GET /api/admin/users -> HTTP 403
+[-] BLOCKED:   admin access via token signed with the guessed secret 'secret' -- the API rejected the attack.
+
+========================================================================
+  ATTACK 6  |  API3:2023 Mass Assignment  |  Self-promotion to admin + balance tampering
+========================================================================
+[*] Logged in as 'carol' (user id 3, role=user, balance=0).
+[*] Sending PUT /api/users/3 with extra fields role=admin, balance=1000000 ...
+    HTTP 200, fields written: ['email'], rejected: ['role', 'balance']
+[-] BLOCKED:   set privileged fields (role/balance) via mass assignment -- the API rejected the attack.
+
+========================================================================
+  ATTACK 7  |  API7:2023 SSRF  |  Server coerced into reading an internal resource
+========================================================================
+[*] Asked the API to fetch: file:///home/claude/purple-api-lab/vulnerable-api/internal_secret.txt
+[*] GET /api/fetch -> HTTP 401
+      server response: 'authentication required'
+[-] BLOCKED:   server coerced into reading an internal resource -- the API rejected the attack.
+
+========================================================================
+  Attack chain complete. Check shopflow_access.log for the blue-team view.
+========================================================================

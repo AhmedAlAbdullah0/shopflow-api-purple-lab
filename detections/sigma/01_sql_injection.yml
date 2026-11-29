@@ -1,0 +1,41 @@
+title: ShopFlow API - SQL Injection Attempt in Query String
+id: 7f3c1a90-0001-4a2b-9e11-aa01sqli0001
+status: experimental
+description: >
+    Detects SQL injection payloads in the ShopFlow API request query string,
+    such as UNION SELECT, boolean tautologies, or comment terminators used to
+    break out of a LIKE clause and exfiltrate data.
+author: Ahmed Al abdullah
+date: 2026/11/29
+references:
+    - https://owasp.org/API-Security/editions/2023/en/0xa8-security-misconfiguration/
+logsource:
+    product: shopflow
+    service: api
+detection:
+    selection_union:
+        query|contains|all:
+            - 'UNION'
+            - 'SELECT'
+    selection_tautology:
+        query|contains:
+            - "OR '1'='1"
+            - 'OR 1=1'
+            - "' OR "
+    selection_comment:
+        query|contains:
+            - '--'
+            - '/*'
+            - '%27'      # URL-encoded single quote
+    condition: selection_union or selection_tautology or selection_comment
+fields:
+    - src_ip
+    - user
+    - path
+    - query
+falsepositives:
+    - Legitimate product names that literally contain SQL keywords (rare)
+level: high
+tags:
+    - attack.initial-access
+    - attack.t1190          # Exploit Public-Facing Application

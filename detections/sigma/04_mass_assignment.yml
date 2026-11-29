@@ -1,0 +1,34 @@
+title: ShopFlow API - Mass Assignment of Privileged Fields
+id: 7f3c1a90-0004-4a2b-9e11-aa04mass00004
+status: experimental
+description: >
+    Detects a user object update (PUT /api/users/{id}) that writes privileged
+    or security-relevant fields such as "role" or "balance". These fields must
+    never be settable by the client; their presence indicates a mass-assignment
+    / object property level authorization abuse.
+author: Ahmed Al abdullah
+date: 2026/11/29
+references:
+    - https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/
+logsource:
+    product: shopflow
+    service: api
+detection:
+    selection:
+        event: 'user_update'
+        fields_written|contains:
+            - 'role'
+            - 'balance'
+    condition: selection
+fields:
+    - src_ip
+    - user
+    - path
+    - fields_written
+falsepositives:
+    - Administrative tooling that legitimately sets roles via this endpoint
+      (should use a dedicated admin API instead).
+level: high
+tags:
+    - attack.privilege-escalation
+    - attack.t1548
