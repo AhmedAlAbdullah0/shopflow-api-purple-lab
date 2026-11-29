@@ -1,0 +1,11 @@
+# Runtime artifacts (regenerated on every run)
+*.db
+*.log
+server.out
+vulnerable-api/internal_secret.txt
+__pycache__/
+*.pyc
+
+# Keep the captured evidence files
+!evidence/*.txt
+!evidence/*.jsonl
